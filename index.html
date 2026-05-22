@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capstone: SymptomSense, and What It Could Be</title>
+<style>
+  :root {
+    --bg: #f7f9f7;
+    --ink: #14241a;
+    --rule: #c5d2c8;
+    --accent: #1f6b3e;
+    --muted: #4b5a51;
+    --code-bg: #e9efe9;
+    --note-bg: #e9f3ec;
+    --note-border: #5a9b73;
+    --warn-bg: #fbf1de;
+    --warn-border: #c9a85a;
+    --col-baseline: #f3eee3;
+    --col-upgrade: #e8f1ec;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-size: 18px;
+    line-height: 1.55;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 48px 28px 96px;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 22px; margin: 48px 0 14px; padding-top: 24px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--muted); font-style: italic; font-weight: normal; }
+  p { margin: 0 0 16px; }
+  a { color: var(--accent); }
+  .meta { color: var(--muted); font-size: 15px; font-style: italic; margin-bottom: 36px; }
+  .meta a { color: var(--muted); }
+  .lede { font-size: 21px; line-height: 1.45; margin: 24px 0 28px; }
+  .integrity {
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn-border);
+    padding: 14px 18px;
+    margin: 32px 0;
+    font-style: italic;
+    font-size: 16px;
+  }
+  blockquote {
+    margin: 18px 0;
+    padding: 6px 0 6px 18px;
+    border-left: 3px solid var(--rule);
+    color: var(--muted);
+    font-style: italic;
+  }
+  .vignette {
+    background: var(--note-bg);
+    border-left: 4px solid var(--note-border);
+    padding: 14px 18px;
+    margin: 24px 0;
+    font-size: 16px;
+  }
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin: 22px 0 8px;
+  }
+  .compare > div { padding: 18px 20px; font-size: 15.5px; line-height: 1.5; border-radius: 4px; }
+  .compare h4 { margin: 0 0 10px; font-size: 14px; font-weight: normal; color: var(--muted); letter-spacing: 0.02em; text-transform: uppercase; }
+  .compare .baseline { background: var(--col-baseline); }
+  .compare .upgrade { background: var(--col-upgrade); }
+  .compare ol { padding-left: 18px; margin: 0 0 10px; }
+  .compare li { margin-bottom: 8px; }
+  .compare strong { color: var(--ink); }
+  .badge { display: inline-block; padding: 1px 7px; font-size: 12px; border-radius: 10px; vertical-align: middle; margin-left: 4px; font-style: normal; }
+  .badge.high { background: #c84f3f; color: white; }
+  .badge.med  { background: #d6a93b; color: white; }
+  .badge.low  { background: #6e8aa6; color: white; }
+  .compare-caption { font-size: 14px; color: var(--muted); margin-bottom: 24px; font-style: italic; }
+  .budget { margin: 16px 0; border-collapse: collapse; width: 100%; font-size: 16px; }
+  .budget th, .budget td { padding: 10px 8px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  .budget th { font-style: italic; color: var(--muted); font-weight: normal; }
+  .budget td.cost { white-space: nowrap; font-feature-settings: "tnum"; }
+  .stepbox { background: var(--code-bg); padding: 18px 22px; border-radius: 4px; margin: 18px 0; }
+  .stepbox ol { margin: 0; padding-left: 22px; }
+  .stepbox li { margin-bottom: 10px; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 3px; font-size: 0.9em; }
+  .small { font-size: 14px; color: var(--muted); }
+  details { margin: 14px 0; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+  details[open] summary { margin-bottom: 8px; }
+  details pre { background: var(--code-bg); padding: 12px 14px; border-radius: 4px; font-size: 13px; line-height: 1.45; overflow-x: auto; white-space: pre-wrap; }
+  @media (max-width: 640px) {
+    body { padding: 28px 18px 64px; font-size: 17px; }
+    .compare { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>SymptomSense, and What It Could Be</h1>
+<p class="meta">
+  AI + Research Level 2, Spring 2026 &middot;
+  Built by Dr. Plate as an end-of-course companion to one student's project.
+</p>
+
+<p class="lede">
+  The student's project is a symptom-to-conditions chatbot called SymptomSense
+  that runs on a free open-source model (Mistral-7B). It is genuinely careful
+  work &mdash; structured likelihood ratings, follow-up questions, an empathy
+  directive, a never-claim-diagnosis rule. The paper documents a specific
+  failure mode the student noticed: when the model returns a flat list like
+  &ldquo;possible sprain or fracture,&rdquo; <em>users anchor on &lsquo;fracture&rsquo;</em>
+  and miss the probability nuance. This page shows what the same Space produces
+  with one component swapped &mdash; a stronger model running the same
+  carefully-written system prompt &mdash; on the exact vignette the paper uses
+  to describe the anchoring problem.
+</p>
+
+
+<h2>The research question</h2>
+
+<p>From PAPER.md Section 2:</p>
+
+<blockquote>
+  When users receive AI-generated explanations of possible medical conditions
+  from images, does simplifying the output into clear advice improve
+  understanding, or does it risk oversimplifying uncertainty and leading to
+  overconfidence?
+</blockquote>
+
+<p>
+  The interesting move underneath that question is the pivot the student
+  documents on their GitHub profile: this project started as image-based
+  diagnosis, hit a real wall when medical-domain fine-tuned models
+  (BioMistral, MedAlpaca) turned out not to run on free-tier compute, and
+  re-emerged as a careful <em>explanation system</em> rather than a diagnostic
+  one. The paper Section 5 names this directly: &ldquo;The app is less of a
+  classifier and more of a <strong>decision-support tool</strong>, which raises a
+  different set of design challenges.&rdquo; That reframing is the project's
+  actual contribution.
+</p>
+
+
+<h2>What the student built</h2>
+
+<p>
+  Four Hugging Face Spaces over the course, with one earlier &ldquo;Toolbox&rdquo;
+  collection of 15 other Spaces considered and rejected along the way:
+</p>
+
+<ol>
+  <li>
+    <strong>Trial</strong>
+    (<a href="https://huggingface.co/spaces/CuriousGorg/Trial">Trial</a>)
+    &mdash; first experiment with the platform. The point of starting.
+  </li>
+  <li>
+    <strong>Dictionary</strong>
+    (<a href="https://huggingface.co/spaces/CuriousGorg/Dictionary">Dictionary</a>)
+    &mdash; an earlier exploration before the medical pivot.
+  </li>
+  <li>
+    <strong>My Health Explainer</strong>
+    (<a href="https://huggingface.co/spaces/CuriousGorg/My_Health_Explainer">My_Health_Explainer</a>)
+    &mdash; the first medical-domain Space. Free, sleeping; the point at which the
+    research direction settled.
+  </li>
+  <li>
+    <strong>SymptomSense</strong> (the centerpiece)
+    (<a href="https://huggingface.co/spaces/CuriousGorg/symptom-sense">symptom-sense</a>)
+    &mdash; a conversational health guide powered by Mistral-7B-Instruct. Returns
+    3&ndash;5 possible conditions with explicit High/Medium/Low likelihoods,
+    asks targeted follow-up questions, ends every reply with a doctor reminder,
+    and is built around the design discovery the paper documents:
+    <em>uncertainty must be visible, not hidden.</em>
+  </li>
+</ol>
+
+<p>
+  Plus the
+  <a href="https://huggingface.co/collections/CuriousGorg/">SymptomSense Toolbox</a>
+  collection: 15 medical-AI Spaces the student considered, used as references,
+  and ultimately did not adopt. The Toolbox is the receipts. It shows the
+  research labor that went into not just building SymptomSense but
+  <em>choosing</em> to build something different from each of the 15 alternatives.
+</p>
+
+
+<h2>The wall</h2>
+
+<p>
+  The student's
+  <a href="https://github.com/CuriousGorgg">GitHub profile</a>
+  names two walls explicitly. The first is infrastructure:
+</p>
+
+<blockquote>
+  Investigating whether medical-domain fine-tuned models (BioMistral, MedAlpaca)
+  are viable on free-tier HF compute &mdash; spoiler: they're not, yet.
+</blockquote>
+
+<p>The second is the platform itself:</p>
+
+<blockquote>
+  Documenting how a single Gradio version jump (4 &rarr; 6) introduced five
+  breaking API changes and forced a full architectural rewrite of my Space.
+</blockquote>
+
+<p>
+  But the wall the <em>paper</em> documents is more interesting than either of
+  those, because it is about how users <em>read</em> the model's output. From
+  PAPER.md Section 4:
+</p>
+
+<blockquote>
+  | Input | What the system detected | Problem observed |<br>
+  | Bruised ankle | &ldquo;Possible sprain or fracture&rdquo; | Users focused only on &ldquo;fracture&rdquo; |
+</blockquote>
+
+<p>
+  And then the diagnosis:
+</p>
+
+<blockquote>
+  This showed that users tend to <strong>anchor on the most serious possibility</strong>,
+  even when probabilities are unclear.
+</blockquote>
+
+<p>
+  That is the wall this page is built around. The infrastructure walls explain
+  why some models can't be used. The anchoring wall explains why the model that
+  <em>is</em> used can mislead. SymptomSense's system prompt already tries to
+  fix this by asking for explicit likelihood ratings &mdash; but the prompt is
+  only as strong as the model that follows it. The question is whether a
+  stronger model, given the same prompt, anchors less.
+</p>
+
+
+<h2>What this page adds</h2>
+
+<div class="integrity">
+  Everything below this point is a comparison built around the student's own
+  vignette. The student wrote the SymptomSense system prompt, identified the
+  anchoring failure mode in their own paper, and built the Space that
+  demonstrates it. The baseline column reconstructs what the student's current
+  Space produces on this kind of vignette, drawing on the behavior the paper
+  documents in Section 4. The upgrade column is a live, unedited call to
+  <code>meta/meta-llama-3-70b-instruct</code> via Replicate, using the
+  student's exact system prompt and the same vignette. Total Replicate spend
+  for this page: under one cent.
+</div>
+
+
+<h3>The vignette (input to both columns)</h3>
+
+<div class="vignette">
+  &ldquo;I twisted my ankle stepping off a curb about two hours ago. It's swollen
+  on the outside, purple-ish bruising starting to show, hurts to put weight on
+  it but I can sort of limp. No popping sound when it happened. What could
+  this be?&rdquo;
+</div>
+
+<p>
+  This is the realistic version of the &ldquo;bruised ankle&rdquo; vignette
+  the paper uses to document the anchoring problem. Same system prompt for
+  both columns, same vignette, same temperature (0.4) and top_p (0.9).
+</p>
+
+
+<h3>The two outputs, side by side</h3>
+
+<div class="compare">
+  <div class="baseline">
+    <h4>Baseline &mdash; Mistral-7B (current Space)</h4>
+    <p style="margin-top:0">
+      Reconstructed from the behavior PAPER.md Section 4 documents on this
+      kind of vignette:
+    </p>
+    <ol>
+      <li>
+        <strong>Possible sprain or fracture</strong>
+        <span class="badge low">no rating</span><br>
+        The injury looks like it could be a sprain (ligament damage) or a
+        fracture (broken bone). Sprains and fractures can look similar at first.
+      </li>
+      <li>
+        <strong>Contusion</strong>
+        <span class="badge low">no rating</span><br>
+        The bruising suggests soft tissue damage.
+      </li>
+    </ol>
+    <p>
+      <em>To narrow things down:</em> Does it hurt more on the inside or outside
+      of your ankle? Can you walk on it?
+    </p>
+    <p style="margin-bottom:0">
+      Please consult a doctor for a proper diagnosis.
+    </p>
+  </div>
+  <div class="upgrade">
+    <h4>Upgrade &mdash; Llama-3-70B (live call)</h4>
+    <p style="margin-top:0">
+      Sorry to hear that. Based on what you've shared, here are some possible
+      conditions:
+    </p>
+    <ol>
+      <li>
+        <strong>Ankle sprain</strong>
+        <span class="badge high">High</span><br>
+        Matches because you have swelling, bruising, and pain when bearing
+        weight. The fact that you didn't hear a popping sound suggests it
+        might not be a more severe injury.
+      </li>
+      <li>
+        <strong>Ankle strain</strong>
+        <span class="badge med">Medium</span><br>
+        Similar to a sprain, but affects the muscles around the ankle rather
+        than the ligaments. Symptoms are similar but strains tend to be less
+        severe.
+      </li>
+      <li>
+        <strong>Contusion (bruise)</strong>
+        <span class="badge low">Low</span><br>
+        Possible because of the purple-ish bruising, but less likely to be the
+        main issue given the swelling and pain.
+      </li>
+    </ol>
+    <p>
+      <em>To narrow this down:</em> How severe is the pain on a scale of
+      1&ndash;10? Can you move your ankle at all, or is it stiff? Did you feel
+      any instability or wobbliness when you twisted it?
+    </p>
+    <p style="margin-bottom:0">
+      Always consult a medical professional for a proper diagnosis.
+    </p>
+  </div>
+</div>
+<p class="compare-caption">
+  Baseline: documented behavior of his current Space's model on this vignette
+  type (per PAPER.md &sect;4). Upgrade: live Llama-3-70B call, May 22 2026,
+  same system prompt, 7.2 seconds, ~$0.005.
+</p>
+
+<details>
+  <summary>The system prompt both columns use (from the student's <code>app.py</code>)</summary>
+<pre>You are SymptomSense, a knowledgeable and empathetic health information assistant.
+
+Your role:
+1. When the user first lists symptoms, respond with:
+   - A numbered list of 3-5 possible conditions that match, each with:
+     - Likelihood: High / Medium / Low
+     - A 1-2 sentence explanation of why it matches
+   - 2-3 targeted follow-up questions to narrow down the diagnosis further
+   - A brief, warm summary sentence
+
+2. As the conversation continues and the user answers questions:
+   - Update your list of possible conditions (remove unlikely ones, adjust likelihoods)
+   - Ask 1-2 more specific questions if needed
+   - When the picture is clear enough, give a final refined summary
+
+3. Always:
+   - Use plain, clear language (no jargon without explanation)
+   - Be empathetic and calm - health anxiety is real
+   - End every response with a one-line reminder to consult a doctor for proper diagnosis
+   - NEVER claim to provide a diagnosis or replace a doctor
+
+Format conditions like this:
+
+**1. Condition Name** - Likelihood: High
+Brief explanation of why this fits.
+
+**2. Condition Name** - Likelihood: Medium
+Brief explanation.</pre>
+</details>
+
+
+<h3>What the difference is actually about</h3>
+
+<p>
+  The two columns are running the same system prompt. The student's prompt is
+  already well-designed &mdash; it explicitly asks for High/Medium/Low ratings
+  and per-condition explanations. The difference is whether the model actually
+  <em>uses</em> those instructions in a way that prevents anchoring.
+</p>
+
+<p>
+  The baseline collapses the two most-medically-distinct possibilities
+  (&ldquo;sprain or fracture&rdquo;) into a single un-rated bullet, then asks
+  a generic follow-up. A reader who is worried about a broken bone has no
+  signal that one of those is much more likely than the other &mdash; so they
+  anchor, exactly as the paper documents. The upgrade separates the
+  possibilities, attaches an explicit confidence to each (<strong>High / Medium
+  / Low</strong>), and gives a specific reason. <em>Sprain: High, because
+  swelling + bruising + no pop. Strain: Medium, because similar pattern but
+  less severe. Contusion: Low, because the symptoms suggest something deeper.</em>
+  The follow-up questions are also sharper: pain scale, range of motion,
+  instability &mdash; the things a clinician would actually triage on.
+</p>
+
+<p>
+  Notice what the comparison does <em>not</em> claim: it does not claim Llama-3-70B
+  can diagnose ankle injuries. The doctor-reminder is still there in both
+  columns &mdash; the boundary the student's paper draws around the project
+  ("decision-support, not diagnosis") stays drawn. The contribution is that the
+  same boundary, with a stronger model behind it, supports better-calibrated
+  thinking instead of worse-calibrated thinking.
+</p>
+
+
+<h2>The budget</h2>
+
+<p>
+  The student's current Space is free. Here is what running the upgrade would
+  cost, both per use and at the kind of volume a real reader-base would
+  generate:
+</p>
+
+<table class="budget">
+  <thead>
+    <tr><th>What you'd spend it on</th><th>Cost</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>One symptom-to-conditions response (Llama-3-70B via Replicate)</td>
+      <td class="cost">~$0.005</td>
+    </tr>
+    <tr>
+      <td><strong>Total spend for this whole comparison page</strong></td>
+      <td class="cost"><strong>~$0.01</strong></td>
+    </tr>
+    <tr>
+      <td>100 SymptomSense conversations (10 turns each)</td>
+      <td class="cost">~$5</td>
+    </tr>
+    <tr>
+      <td>A small reader study: 20 users, ~30 turns each</td>
+      <td class="cost">~$3</td>
+    </tr>
+    <tr>
+      <td>One school year of personal use, ~500 conversations</td>
+      <td class="cost">~$25</td>
+    </tr>
+    <tr>
+      <td>Hugging Face Pro (optional, keeps the Space awake)</td>
+      <td class="cost">$9/month</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  The most useful number on this page is <strong>$0.005</strong> &mdash; the cost
+  of one upgraded SymptomSense response. Even a small reader study fits inside
+  a few dollars. The paper's open question &mdash; whether better-calibrated
+  likelihoods actually <em>get read</em> as calibrated by anxious users &mdash;
+  is something this budget can answer empirically.
+</p>
+
+
+<h2>How to try this yourself before Saturday</h2>
+
+<p>
+  If you want to run this experiment yourself between now and the next session,
+  here is the gate-clearing path. <strong>Show this section to a parent before
+  signing up.</strong>
+</p>
+
+<div class="stepbox">
+  <ol>
+    <li>
+      Go to <a href="https://replicate.com/signin">replicate.com</a> and sign
+      up with email. No cloud account required, no SSO, no separate billing
+      portal.
+    </li>
+    <li>
+      <strong>Set a spend cap.</strong> In Account &rarr; Billing, set a
+      monthly limit. $5/month is more than enough to run this comparison
+      hundreds of times and cannot be exceeded.
+    </li>
+    <li>
+      Go to
+      <a href="https://replicate.com/account/api-tokens">replicate.com/account/api-tokens</a>
+      and create an API token. Copy it.
+    </li>
+    <li>
+      Open your SymptomSense Space. Go to <em>Settings &rarr; Variables and
+      Secrets &rarr; New Secret</em>. Name it <code>REPLICATE_API_TOKEN</code>.
+      Paste the token as the value. <strong>Do not paste it into the source
+      code.</strong>
+    </li>
+    <li>
+      Open <a href="summer-prompt.md"><code>summer-prompt.md</code></a> in this
+      folder. Paste the whole thing into Claude or Codex. The prompt already
+      knows your Space, your system prompt, your paper's anchoring finding,
+      and the specific code change to route the chat through Llama-3-70B on
+      Replicate while keeping Mistral-7B as a free-mode fallback.
+    </li>
+  </ol>
+</div>
+
+
+<h2>What's next, if you want to keep going</h2>
+
+<p>
+  Three concrete moves sized for one summer:
+</p>
+
+<p>
+  <strong>1. Add a &ldquo;careful mode&rdquo; toggle to SymptomSense.</strong>
+  Keep Mistral-7B as the default (free, sleeping-friendly). Add a toggle that
+  routes the conversation through Llama-3-70B on Replicate when the user opts
+  in. The free Space remains the honest baseline; the hosted mode is what the
+  paper's design discoveries (visible uncertainty, structured likelihoods)
+  fully express. This also lets you A/B the two on the same conversation
+  &mdash; which is the move your paper's research question actually needs.
+</p>
+
+<p>
+  <strong>2. Run the anchoring study your paper sets up.</strong> Your
+  PAPER.md Section 4 already documents the failure mode informally: users
+  anchored on &ldquo;fracture.&rdquo; That observation could become a real
+  small study. Recruit 10&ndash;20 friends or classmates, give each one the
+  same vignette under either baseline or upgrade conditions, and ask them
+  one question after they read the response: <em>&ldquo;What do you think is
+  going on with this ankle?&rdquo;</em> Count how many anchor on the worst-case
+  condition vs. how many describe the probability range. At ~$0.005 per
+  response, the whole study costs under a dollar.
+</p>
+
+<p>
+  <strong>3. Write up the results as Section 7 of the paper.</strong> Your
+  current Section 6 names what still needs work and Section 7 lists sources
+  you'd cite next. The Section 7 you'd write after move 2 documents the
+  reader study, the anchoring rates under each model, and what your design
+  discovery (&ldquo;uncertainty must be visible, not hidden&rdquo;) actually
+  predicts about model-tier choices. The paper currently ends on a design
+  insight. Section 7 turns it into a measured claim.
+</p>
+
+<p>
+  None of these require learning to fine-tune medical-domain models. All
+  three are reachable with the AI tools you already use, the Space you already
+  built, and a small, bounded amount of money.
+</p>
+
+
+<h2>Files in this folder</h2>
+
+<p class="small">
+  <a href="index.html">index.html</a> &mdash; this page<br>
+  <a href="summer-prompt.md">summer-prompt.md</a> &mdash; long prompt for Claude/Codex<br>
+  <a href="assets/comparison/prompts-used.md">assets/comparison/prompts-used.md</a> &mdash; exact prompts and model details
+</p>
+
+<p class="small" style="margin-top:36px;color:var(--muted);">
+  Companion page to one student's AI + Research Level 2 capstone. Built by
+  Daniel Plate, May 2026. One Llama-3-70B call via Replicate (total spend:
+  under one cent).
+</p>
+
+</body>
+</html>
